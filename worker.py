@@ -2994,3 +2994,34 @@ def _scan_once(
     _write_state_atomic(state)
 
     return state
+    _evaluate_tp_sl_hits_for_users(
+        price_bars,
+        users_to_process,
+    )
+
+    _write_state_atomic(state)
+
+    return state
+
+
+if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+    signal.signal(signal.SIGTERM, _handle_stop)
+    signal.signal(signal.SIGINT, _handle_stop)
+
+    log.info("worker running")
+    state = _load_existing_state()
+
+    while _RUNNING:
+        try:
+            state = _scan_once(state)
+        except Exception:
+            log.exception("worker scan cycle failed")
+
+        for _ in range(POLL_INTERVAL_SEC):
+            if not _RUNNING:
+                break
+            time.sleep(1)
